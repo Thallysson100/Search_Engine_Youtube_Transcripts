@@ -24,7 +24,7 @@ public class SearchService {
 
         var resultsList = hits.stream().map(h ->
                 new Result()
-                        .abs(treatContent(h.source().get("content").asText()))
+                        .abs(treatContent(h.source().get("text_chunk").asText()))
                         .title(h.source().get("title").asText())
                         .url(h.source().get("url").asText())
         ).collect(Collectors.toList());

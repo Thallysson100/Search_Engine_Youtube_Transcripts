@@ -60,12 +60,12 @@ public class EsClient {
     public SearchResponse search(String query, Integer page) {
         int pageSize = 10;
         int from = ((page != null ? page : 1) - 1) * pageSize;
-        Query matchQuery = MatchQuery.of(q -> q.field("content").query(query))._toQuery();
+        Query matchQuery = MatchQuery.of(q -> q.field("text_chunk").query(query))._toQuery();
 
         SearchResponse<ObjectNode> response;
         try {
             response = elasticsearchClient.search(s -> s
-                .index("wikipedia").from(from).size(pageSize)
+                .index("youtube-transcripts").from(from).size(pageSize)
                 .query(matchQuery), ObjectNode.class
             );
         } catch (IOException e) {

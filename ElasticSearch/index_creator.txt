@@ -1,0 +1,54 @@
+PUT /youtube-transcripts
+{
+  "settings": {
+    "number_of_shards": 4,
+    "number_of_replicas": 1,
+    "index.mapping.coerce": false,
+    "analysis": {
+      "analyzer": {
+        "analyzer_for_content": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "asciifolding",
+            "lowercase",
+            "snowball"
+          ]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "url": {
+        "type": "keyword",
+        "doc_values": false,
+        "index": false
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "analyzer_for_content"
+      },
+      "channel": {
+        "type": "text",
+        "analyzer": "analyzer_for_content"
+      },
+      "timestamp": {
+        "type": "keyword"
+      },
+      "text_chunk": {
+        "type": "text",
+        "analyzer": "analyzer_for_content"
+      }
+    }
+  }
+}
+
+# curl -H "Content-Type: application/x-ndjson"   -XPOST http://localhost:9200/youtube-transcripts/_bulk   --data-binary "@youtube-transcripts.json"   -u "elastic:user123"
+
+GET /youtube-transcripts/_search
+
+
+DELETE /youtube-transcripts
+

@@ -45,7 +45,7 @@ PUT /youtube-transcripts
   }
 }
 
-# curl -H "Content-Type: application/x-ndjson"   -XPOST http://localhost:9200/youtube-transcripts/_bulk   --data-binary "@youtube-transcripts.json"   -u "elastic:user123"
+# curl -H "Content-Type: application/x-ndjson" -XPOST https://localhost:9200/youtube-transcripts/_bulk --data-binary "@youtube-transcripts.json" --user "elastic:user123" --insecure
 
 GET /youtube-transcripts/_search
 

@@ -2,3 +2,28 @@ server:
   port: 8080
   servlet:
     context-path: /v1
+    
+spring:
+  ai:
+    model:
+      embedding: transformers
+
+    embedding:
+      transformer:
+
+        tokenizer:
+          uri: file:/models/all-MiniLM-L6-v2/tokenizer.json
+          options:
+            padding: true
+            truncation: true
+            maxLength: 512
+
+        onnx:
+          modelUri: file:/models/all-MiniLM-L6-v2/model.onnx
+          modelOutputName: last_hidden_state
+          gpuDeviceId: -1
+
+        cache:
+          enabled: false
+
+        metadataMode: CONTENT

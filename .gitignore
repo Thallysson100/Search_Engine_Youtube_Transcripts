@@ -2,7 +2,7 @@
 # Visual Studio Code
 .vscode/
 
-models/
+models/*
 ElasticSearch/data/*
 
 # IntelliJ IDEA

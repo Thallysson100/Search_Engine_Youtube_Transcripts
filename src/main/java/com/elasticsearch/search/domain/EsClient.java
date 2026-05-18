@@ -305,8 +305,17 @@ public class EsClient {
         List<Hit<ObjectNode>> bm25Hits = bm25Response.hits().hits();
         List<Hit<ObjectNode>> knnHits = knnResponse.hits().hits();
         
-        if (bm25Hits.isEmpty() || knnHits.isEmpty()) {
-            throw new IllegalArgumentException("Both BM25 and KNN responses must contain hits for reranking.");
+        if (bm25Hits.isEmpty()){
+            return knnHits.stream()
+                    .skip((long) (page - 1) * sizePage)
+                    .limit(sizePage)
+                    .collect(Collectors.toList());
+        }
+        if (knnHits.isEmpty()){
+            return bm25Hits.stream()
+                    .skip((long) (page - 1) * sizePage)
+                    .limit(sizePage)
+                    .collect(Collectors.toList());
         }
 
         Map<String, Hit<ObjectNode>> bm25ById = bm25Hits.stream()

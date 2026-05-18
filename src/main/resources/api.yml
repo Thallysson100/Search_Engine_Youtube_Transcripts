@@ -31,13 +31,14 @@ paths:
               schema:
                 type: object
                 properties:
+                  suggestion:
+                    type: string
+                    description: Optional "did you mean" suggestion for the query
                   results:
                     type: array
                     items:
                       $ref: '#/components/schemas/Result'
-                  suggestion:
-                    type: string
-                    description: Optional "did you mean" suggestion for the query
+                  
         500:
           description: Unexpected error
           content:

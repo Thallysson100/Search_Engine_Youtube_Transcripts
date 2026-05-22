@@ -1,62 +1,61 @@
 # Elasticsearch Search API
 
-Este é um projeto exemplo de uma aplicação Spring Boot que utiliza o **Elasticsearch Java API Client** para realizar buscas em um índice do Elasticsearch. A API é definida utilizando o padrão OpenAPI (Swagger).
+Spring Boot project that exposes an API to search and work with transcripts indexed in Elasticsearch.
 
-## 🚀 Tecnologias Utilizadas
+**Summary:**
+- `GET /search` — REST API to search passages (field `text_chunk`).
+- Main features:
+    - **Hybrid search:** combination of BM25 (text) + KNN (embedding) with reranking (score normalization) for improved results.
+    - **Suggestions (did-you-mean):** phrase suggestion mechanism using `PhraseSuggester` (highlighted with `<em>`).
+    - **Local embeddings:** generation of embeddings with the `all-MiniLM-L6-v2` model (ONNX/tokenizer files in `models/all-MiniLM-L6-v2/`) via `EmbeddingEngine` (DJL + OnnxRuntime).
+    - **Pagination:** 10 results per page (calculation `from = (page - 1) * 10`).
+    - **KNN search:** vector search on the `embedding` field (k-NN) for semantic similarity.
+    - **Data ingestion:** scripts and sample files in `ElasticSearch/data/` and `ElasticSearch/inject_data.sh`.
+    - **Local infra via Docker:** `ElasticSearch/docker-compose.yml` to bring up a development ES cluster (with self-signed certificates).
 
-*   **Java 17**
-*   **Spring Boot 3.1.0**
-*   **Elasticsearch Java Client 8.8.0**
-*   **OpenAPI Generator** (para geração de interfaces e modelos a partir do `api.yml`)
-*   **Maven**
+**Technologies:** Java 17, Spring Boot 3.x, Elasticsearch Java Client (8.x), DJL (OnnxRuntime) for embeddings, Maven.
 
-## 📋 Pré-requisitos
+**Prerequisites**
+- Java 17+ installed
+- Docker (optional, if you want to create a local Elasticsearch cluster via docker-compose)
 
-*   JDK 17 instalado.
-*   Instância do Elasticsearch rodando localmente (padrão esperado: `https://localhost:9200`).
-*   Índice chamado `wikipedia` criado no Elasticsearch com o campo `content`.
+**Elasticsearch configuration (defaults in code)**
+- Host: `https://localhost:9200`
+- User: `elastic`
+- Password: `user123`
+- Note: the client configuration in [src/main/java/com/elasticsearch/search/domain/EsClient.java](src/main/java/com/elasticsearch/search/domain/EsClient.java) ignores certificates to ease local development. Do not use in production.
 
-## 🛠️ Configuração do Elasticsearch
+**Running locally**
+1. (Optional) Start Elasticsearch via Docker (there is a `docker-compose.yml` inside the `ElasticSearch/` folder):
 
-A conexão com o Elasticsearch é configurada na classe `EsClient.java`. Atualmente, ela está configurada para:
-*   **Host:** `https://localhost:9200`
-*   **Usuário:** `elastic`
-*   **Senha:** `user123`
-*   **SSL:** Configurado para ignorar certificados não confiáveis (apenas para ambiente de desenvolvimento).
-
-## 📂 Estrutura da API
-
-A definição da API está localizada em `src/main/resources/api.yml`.
-
-### Endpoint de Busca
-`GET /search`
-
-**Parâmetros:**
-*   `query` (string, obrigatório): O termo de busca a ser enviado ao campo `content` do Elasticsearch.
-*   `page` (integer, opcional): O número da página de resultados (padrão: `1`).
-
-**Exemplo de uso:**
 ```bash
-curl "http://localhost:8080/search?query=computador&page=1"
+cd ElasticSearch
+docker-compose up -d
 ```
 
-## ⚙️ Como Executar
+2. (Optional) Inject sample data into the index (there is a script `ElasticSearch/inject_data.sh`):
 
-1.  Compile o projeto para gerar as classes a partir do OpenAPI:
-    ```bash
-    ./mvnw compile
-    ```
+```bash
+cd ElasticSearch
+./inject_data.sh
+```
 
-2.  Execute a aplicação:
-    ```bash
-    ./mvnw spring-boot:run
-    ```
+3. Build and run the Spring Boot application:
 
-A aplicação estará disponível em `http://localhost:8080`.
+```bash
+./mvnw compile
+./mvnw spring-boot:run
+```
 
-## 📝 Detalhes da Implementação
+The application responds at `http://localhost:8080` by default.
 
-*   **Geração de Código:** O plugin `openapi-generator-maven-plugin` gera a interface `SearchApi` e o modelo `Result` automaticamente.
-*   **Controlador:** `SearchController` implementa a interface gerada e delega a lógica para o `SearchService`.
-*   **Serviço:** `SearchService` processa os resultados do Elasticsearch e limpa o conteúdo (removendo tags HTML e caracteres especiais).
-*   **Paginação:** O cálculo do offset (`from`) é feito no `EsClient` seguindo a fórmula `(page - 1) * 10`.
+**Main endpoint**
+- `GET /search` — parameters:
+    - `query` (string, required): term to search in the `content` field.
+    - `page` (int, optional): results page (default 1). `EsClient` calculates `from = (page - 1) * 10`.
+
+Example:
+
+```bash
+curl "http://localhost:8080/search?query=boiling+point+of+water&page=1"
+```

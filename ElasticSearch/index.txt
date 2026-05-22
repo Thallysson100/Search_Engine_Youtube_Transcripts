@@ -1,0 +1,121 @@
+PUT /youtube-transcripts
+{
+  "settings": {
+    "number_of_shards": 4,
+    "number_of_replicas": 1,
+    "index.mapping.coerce": false,
+    "analysis": {
+      "filter": {
+        "shingle_filter": {
+          "type": "shingle",
+          "min_shingle_size": 2,
+          "max_shingle_size": 2
+        },
+
+        "english_stop": { 
+          "type": "stop", 
+          "ignore_case": true, 
+          "stopwords": ["a", "an", "and", "are", "as", "at", "be", "but", "by", "for", "if", "in", "into", "is", "it", "no", "not", "of", "on", "or", "such", "that", "the", "their", "then", "there", "these", "they", "this", "to", "was", "will", "with", "when", "where", "what"] 
+        }
+      },
+      "analyzer": {
+        "analyzer_for_content": {
+          "type": "custom",
+          "char_filter": [],
+          "tokenizer": "standard",
+          "filter": [
+            "asciifolding",
+            "lowercase",
+            "snowball"
+          ]
+        },
+        "analyzer_for_search": {
+          "type": "custom",
+          "char_filter": [],
+          "tokenizer": "standard",
+          "filter": [
+            "asciifolding",
+            "lowercase",
+            "english_stop",
+            "snowball"
+          ]
+        },
+        "analyzer_for_suggest": {
+          "type": "custom",
+          "char_filter": [],
+          "tokenizer": "standard",
+          "filter": [
+            "asciifolding",
+            "lowercase",
+            "shingle_filter"
+          ]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "title": {
+        "type": "text",
+        "analyzer": "analyzer_for_content",
+        "search_analyzer": "analyzer_for_search",
+        "fields": {
+          "keyword": {
+            "type": "keyword",
+            "ignore_above": 512
+          }
+        }
+      },
+      "url": {
+        "type": "keyword",
+        "doc_values": false,
+        "index": false
+      },
+      "channel": {
+        "type": "text",
+        "analyzer": "analyzer_for_content",
+        "search_analyzer": "analyzer_for_search",
+        "fields": {
+          "keyword": {
+            "type": "keyword",
+            "ignore_above": 256
+          }
+        }
+      },
+      "timestamp_start": {
+        "type": "keyword"
+      },
+      "timestamp_end": {
+        "type": "keyword"
+      },
+      "text_chunk": {
+        "type": "text",
+        "analyzer": "analyzer_for_content",
+        "search_analyzer": "analyzer_for_search",
+        "fields": {
+          "suggest": {
+            "type": "text",
+            "analyzer": "analyzer_for_suggest",
+            "norms": false,
+            "index_options": "freqs",
+            "store": false
+          }
+        }
+      },
+      "publication_date": {
+        "type": "date",
+        "format": "yyyy-MM-dd"
+      },
+      "chunk_word_count": {
+        "type": "integer"
+      },
+      "embedding": {
+        "type": "dense_vector",
+        "dims": 384,
+        "index": true,
+        "similarity": "cosine"
+      }
+    }
+  }
+}

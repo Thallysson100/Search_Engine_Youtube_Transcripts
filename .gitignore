@@ -2,7 +2,7 @@
 # Visual Studio Code
 .vscode/
 
-models/*
+models/all-MiniLM-L6-v2/model.onnx
 ElasticSearch/data/*
 
 # IntelliJ IDEA

@@ -3,7 +3,7 @@
 .vscode/
 
 models/all-MiniLM-L6-v2/model.onnx
-ElasticSearch/data/*
+ElasticSearch/data_batches
 
 # IntelliJ IDEA
 .idea/

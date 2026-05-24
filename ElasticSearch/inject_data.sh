@@ -1,4 +1,4 @@
-for f in data/*.json; do
+for f in $(ls -v data_batches/*.json); do
   echo "Enviando $f"
 
   curl \

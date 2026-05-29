@@ -1,61 +1,284 @@
-# Elasticsearch Search API (in progress)
+# Elasticsearch Search API
 
-Spring Boot project that exposes an API to search and work with transcripts indexed in Elasticsearch.
+> Spring Boot API for searching and analyzing transcript data indexed in Elasticsearch.
 
-**Summary:**
-- `GET /search` — REST API to search passages (field `text_chunk`).
-- **Current features**:
-    - **Hybrid search:** combination of BM25 (text) + KNN (embedding) with reranking (score normalization).
-    - **Suggestions (did-you-mean):** phrase suggestion mechanism using `PhraseSuggester` (highlighted with `<em>`).
-    - **Local embeddings:** generation of embeddings with the `all-MiniLM-L6-v2` model (ONNX/tokenizer files in `models/all-MiniLM-L6-v2/`) via `EmbeddingEngine` (DJL + OnnxRuntime).
-    - **Pagination:** 10 results per page.
-    - **KNN search:** vector search on the `embedding` field (k-NN) using cosine similarity for semantic similarity.
-    - **Local infra via Docker:** `ElasticSearch/docker-compose.yml` to bring up a development ES cluster (with self-signed certificates).
-    
+## Features
 
-**Technologies:** Java 17, Spring Boot 3.x, Elasticsearch Java Client (8.x), DJL (OnnxRuntime) for embeddings, Maven.
+### Hybrid Search
 
-**Prerequisites**
-- Java 17 installed
-- The onnx model for `all-MiniLM-L6-v2`  (download [here](https://huggingface.co/onnx-models/all-MiniLM-L6-v2-onnx)) in `models/all-MiniLM-L6-v2/`.
-- Elastic Search cluster with configuration:
-    - Host: `https://localhost:9200`
-    - User: `elastic`
-    - Password: `user123`
-    - Index: `youtube_transcripts` with identical mapping to [index.txt](ElasticSearch/index.txt).
+Combines:
 
- Note: the client configuration in [EsClient.java](src/main/java/com/elasticsearch/search/domain/EsClient.java) ignores certificates to ease local development. Do not use in production.
+* **BM25** full-text search
+* **k-NN vector search** using embeddings
+* **Score normalization + reranking**
 
-**Running locally**
+This enables both keyword relevance and semantic similarity.
 
-* 1. (Optional) Start Elasticsearch via Docker (there is a `docker-compose.yml` inside the `ElasticSearch/` folder):
+### Semantic Embeddings
+
+Local embedding generation using:
+
+* `all-MiniLM-L6-v2`
+* DJL + ONNX Runtime
+* Local ONNX model execution
+
+Model files are stored in:
+
+```text
+models/all-MiniLM-L6-v2/
+```
+
+### Additional Features
+
+* Phrase suggestions ("Did you mean?")
+* Result highlighting
+* Metadata filters
+* Exact phrase matching
+* Pagination support
+* Local Elasticsearch infrastructure via Docker
+
+---
+
+# Tech Stack
+
+* Java 17
+* Spring Boot 3.x
+* Elasticsearch Java Client 8.x
+* DJL (Deep Java Library)
+* ONNX Runtime
+* Maven
+
+---
+
+# API Overview
+
+## Endpoint
+
+```http
+GET /v1/search
+```
+
+### Query Parameters
+
+| Parameter | Type    | Required | Description                        |
+| --------- | ------- | -------- | ---------------------------------- |
+| `query`   | string  | Yes      | Search query with optional filters |
+| `page`    | int     | No       | Results page (default: `1`)        |
+| `suggest` | boolean | No       | Enables "did-you-mean" suggestions |
+
+### Pagination
+
+* 10 results per page
+* Elasticsearch offset is calculated as:
+
+```java
+from = (page - 1) * 10
+```
+
+---
+
+# Search Capabilities
+
+## 1. Full Text Search
+
+Searches transcript content using BM25 ranking.
+
+---
+
+## 2. Semantic Search (k-NN)
+
+Vector similarity search using cosine similarity on the `embedding` field.
+
+---
+
+## 3. Exact Phrase Matching
+
+Use quotes to enforce exact phrase matches:
+
+```text
+"boiling point"
+```
+
+---
+
+## 4. Metadata Filters
+
+Supported filters inside the `query` parameter:
+
+| Filter     | Example                                  |
+| ---------- | ---------------------------------------- |
+| Channel    | `channel:"Khan Academy"`                 |
+| Title      | `title:"Introduction to Thermodynamics"` |
+| Time Range | `time:>=00:02:00`                        |
+| Date Range | `date:>=2014-01-01`                      |
+
+### Combined Example
+
+```text
+boiling point "water" channel:"Khan Academy" \
+date:>=2014-01-01 date:<=2014-12-31 \
+time:>=00:02:00 time:<=00:06:00
+```
+
+---
+
+# Suggestions ("Did You Mean")
+
+The API includes phrase suggestions using Elasticsearch `PhraseSuggester`.
+
+Suggestions:
+
+* detect misspellings
+* return corrected phrases
+* highlight corrections using `<em>`
+
+Example:
+
+```json
+{
+  "suggestion": "boiling <em>point</em>"
+}
+```
+
+---
+
+# Highlighting
+
+Matching terms are automatically highlighted in:
+
+* `title`
+* `text_chunk`
+
+---
+
+# Prerequisites
+
+## Java
+
+Install:
+
+* Java 17+
+
+---
+
+## Elasticsearch
+
+Expected configuration:
+
+| Setting  | Value                    |
+| -------- | ------------------------ |
+| Host     | `https://localhost:9200` |
+| User     | `elastic`                |
+| Password | `user123`                |
+| Index    | `youtube_transcripts`    |
+
+The index mapping must match:
+
+```text
+ElasticSearch/index.txt
+```
+
+---
+
+## Embedding Model
+
+Download the ONNX model:
+
+* `all-MiniLM-L6-v2`
+
+From:
+
+```text
+https://huggingface.co/onnx-models/all-MiniLM-L6-v2-onnx
+```
+
+Place the files inside:
+
+```text
+models/all-MiniLM-L6-v2/
+```
+
+---
+
+# Local Development
+
+## 1. Start Elasticsearch (Optional)
+
+A Docker setup is included:
 
 ```bash
 cd ElasticSearch
 docker-compose up -d
 ```
 
-**Note**: the data used in this project is not current included in the Docker setup. You can either index your own data or modify the code to work with a different dataset.
-The data will be available in the final version of the project.
+### Notes
 
+* The dataset is not currently bundled with the Docker setup.
+* You can:
 
+  * index your own data
+  * adapt the project to another dataset
 
-2. Build and run the Spring Boot application:
+Dataset support will be added in future versions.
+
+---
+
+## 2. Run the Application
+
+Compile and start the project:
 
 ```bash
 ./mvnw compile
 ./mvnw spring-boot:run
 ```
 
-The application responds at `http://localhost:8080` by default.
+Application URL:
 
-**Main endpoint**
-- `GET /search` — parameters:
-    - `query` (string, required): term to search in the `content` field.
-    - `page` (int, optional): results page (default 1). `EsClient` calculates `from = (page - 1) * 10`.
+```text
+http://localhost:8080
+```
 
-Example:
+---
+
+# Example Requests
+
+## Using Python Script
 
 ```bash
-curl "http://localhost:8080/search?query=boiling+point+of+water&page=1"
+python3 test_query.py \
+'boiling point \"water\" channel:\"Khan Academy\" \
+date:>=2014-01-01 date:<=2014-12-31 \
+time:>=00:02:00 time:<=00:06:00' \
+1 true
 ```
+
+---
+
+## Using cURL
+
+```bash
+curl -G "http://localhost:8080/v1/search" \
+  --data-urlencode 'query="boiling point" channel:"Khan Academy" time:>=01:00' \
+  --data-urlencode "page=1" \
+  --data-urlencode "suggest=true"
+```
+
+---
+
+# Security Notice
+
+> `EsClient.java` currently ignores SSL certificates to simplify local development.
+
+Do **not** use this configuration in production environments.
+
+Location:
+
+```text
+src/main/java/com/elasticsearch/search/domain/EsClient.java
+```
+
+---
+
+# Project Status
+
+> This project is currently in progress.

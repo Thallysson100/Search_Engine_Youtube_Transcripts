@@ -231,17 +231,6 @@ public class SearchService {
                 : value.trim();
     }
 
-    private static String normalizeQuery(String content) {
-        if (content == null) { return ""; }
-
-        content = content
-            .replaceAll("</?(som|math|em)\\d*>", "")
-            .replaceAll("[^\\p{L}\\p{N}\\s\"]+", " ")
-            .replaceAll("\\s+", " ")
-            .trim();
-        return content;
-    }
-
     private static String removeHighlightTags(String suggestion) {
         if (suggestion == null) { return null; }
         return suggestion.replaceAll("</?em>", "").trim();

@@ -10,12 +10,6 @@ PUT /youtube-transcripts
           "type": "shingle",
           "min_shingle_size": 2,
           "max_shingle_size": 2
-        },
-
-        "english_stop": { 
-          "type": "stop", 
-          "ignore_case": true, 
-          "stopwords": ["a", "an", "and", "are", "as", "at", "be", "but", "by", "for", "if", "in", "into", "is", "it", "no", "not", "of", "on", "or", "such", "that", "the", "their", "then", "there", "these", "they", "this", "to", "was", "will", "with", "when", "where", "what"] 
         }
       },
       "analyzer": {
@@ -26,17 +20,6 @@ PUT /youtube-transcripts
           "filter": [
             "asciifolding",
             "lowercase",
-            "snowball"
-          ]
-        },
-        "analyzer_for_search": {
-          "type": "custom",
-          "char_filter": [],
-          "tokenizer": "standard",
-          "filter": [
-            "asciifolding",
-            "lowercase",
-            "english_stop",
             "snowball"
           ]
         },
@@ -59,7 +42,6 @@ PUT /youtube-transcripts
       "title": {
         "type": "text",
         "analyzer": "analyzer_for_content",
-        "search_analyzer": "analyzer_for_search",
         "fields": {
           "keyword": {
             "type": "keyword",
@@ -75,7 +57,6 @@ PUT /youtube-transcripts
       "channel": {
         "type": "text",
         "analyzer": "analyzer_for_content",
-        "search_analyzer": "analyzer_for_search",
         "fields": {
           "keyword": {
             "type": "keyword",
@@ -83,16 +64,15 @@ PUT /youtube-transcripts
           }
         }
       },
-      "timestamp_start": {
+      "timestamp": {
         "type": "keyword"
       },
-      "timestamp_end": {
-        "type": "keyword"
+      "timestamp_seconds": {
+        "type": "integer"
       },
       "text_chunk": {
         "type": "text",
         "analyzer": "analyzer_for_content",
-        "search_analyzer": "analyzer_for_search",
         "fields": {
           "suggest": {
             "type": "text",

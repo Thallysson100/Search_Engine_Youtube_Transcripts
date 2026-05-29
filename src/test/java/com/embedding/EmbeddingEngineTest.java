@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.util.StopWatch;
 
 import java.io.File;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,7 +43,7 @@ class EmbeddingEngineTest {
 
             // 3. Measure Subsequent Inference (Optimized/Warm)
             stopWatch.start("Subsequent Inference 1 (Warm)");
-            float[] embedding = engine.getEmbedding(sampleText);
+            List<Float> embedding = engine.getEmbedding(sampleText);
             stopWatch.stop();
 
             stopWatch.start("Subsequent Inference 2 (Warm)");
@@ -59,12 +60,12 @@ class EmbeddingEngineTest {
 
             // Basic Validations
             assertNotNull(embedding, "Embedding should not be null");
-            assertEquals(384, embedding.length, "Embedding dimension should be 384");
+            assertEquals(384, embedding.size(), "Embedding dimension should be 384");
 
             // Print formatted results to console
             log.info("\n{}", stopWatch.prettyPrint());
             log.info("Total execution time: {}s", stopWatch.getTotalTimeSeconds());
-            log.info("Full embedding vector: \n{}", embedding != null ? java.util.Arrays.toString(embedding) : "null");
+            log.info("Full embedding vector: \n{}", embedding != null ? java.util.Arrays.toString(embedding.toArray()) : "null");
 
         } catch (Exception e) {
             log.error("Unexpected error during performance test", e);

@@ -23,6 +23,12 @@ paths:
           schema:
             type: integer
             default: 1
+        - name: suggest
+          in: query
+          description: Enable suggestion (default true)
+          schema:
+            type: boolean
+            default: true
       responses:
         200:
           description: OK
@@ -34,11 +40,13 @@ paths:
                   suggestion:
                     type: string
                     description: Optional "did you mean" suggestion for the query
+                  total:
+                    type: integer
+                    description: Total number of results
                   results:
                     type: array
                     items:
                       $ref: '#/components/schemas/Result'
-                  
         500:
           description: Unexpected error
           content:
@@ -52,7 +60,11 @@ components:
       properties:
         url:
           type: string
+        channel:
+          type: string
         title:
+          type: string
+        publication_date:
           type: string
         timestamp:
           type: string

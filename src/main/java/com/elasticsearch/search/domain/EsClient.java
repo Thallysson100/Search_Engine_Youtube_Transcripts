@@ -2,7 +2,6 @@ package com.elasticsearch.search.domain;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.SuggestMode;
-import co.elastic.clients.elasticsearch._types.query_dsl.MatchQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
@@ -10,6 +9,7 @@ import co.elastic.clients.elasticsearch.core.search.PhraseSuggestOption;
 import co.elastic.clients.elasticsearch.core.search.Suggestion;
 import co.elastic.clients.elasticsearch.core.search.Suggester;
 import co.elastic.clients.elasticsearch.core.search.FieldSuggester;
+import co.elastic.clients.elasticsearch.core.search.Highlight;
 import co.elastic.clients.elasticsearch.core.search.PhraseSuggester;
 import co.elastic.clients.elasticsearch.core.search.DirectGenerator;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
@@ -25,20 +25,31 @@ import org.apache.http.impl.client.BasicCredentialsProvider;
 import org.apache.http.impl.nio.client.HttpAsyncClientBuilder;
 import org.elasticsearch.client.RestClient;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.AbstractMap;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
-import java.util.function.Function;
-import java.util.stream.Stream;
+import java.time.LocalDate;
+
 
 @Component
 public class EsClient {
     private ElasticsearchClient elasticsearchClient;
+    private static final Logger log = LoggerFactory.getLogger(EsClient.class);
+    
+    public record FilterArgs(
+        String channel,
+        String title,
+        String matchPhrase,
+        Double timestampSecondsGte,
+        Double timestampSecondsLte,
+        LocalDate publicationDateGte,
+        LocalDate publicationDateLte
+     ) {};
+
 
     public EsClient() {
         createConnection();
@@ -92,6 +103,60 @@ public class EsClient {
         }
     }
 
+    public List<Hit<ObjectNode>> hibridSearch(String query, List<Float> embedding,  Integer page, FilterArgs filterArgs) {
+        Integer from = (page != null && page > 0) ? (page - 1) * 10 : 0;
+        Integer size = 10;
+
+        Query bm25Query = EsClientUtils.buildBM25Query(query, filterArgs);
+        
+        SearchResponse<ObjectNode> bm25Response = null;
+        SearchResponse<ObjectNode> knnResponse = null;
+        Highlight h = EsClientUtils.buildHighlight(filterArgs != null ? filterArgs.matchPhrase() : null);
+
+        //No filter in text_chunk -> no highlights -> can peform knn search
+        if (embedding != null) {
+            Query knnQuery = EsClientUtils.buildKnnQuery(embedding, Math.max(50, from + size), 100, filterArgs);
+            knnResponse = searchQuery(knnQuery, null, from, size);
+        } else {
+             log.info("MatchPhrase not null. Skipping KNN search.", query);
+        }
+        
+        bm25Response = searchQuery(bm25Query, h, from, size);
+
+        
+        
+        List<Hit<ObjectNode>> hybridHits = EsClientUtils.rerankHybridSearch(bm25Response, knnResponse, page != null ? page : 1, 10);
+        if (hybridHits != null && !hybridHits.isEmpty()) {
+             return hybridHits;
+         }
+        return bm25Response.hits().hits();
+        
+    }
+
+    public SearchResponse<ObjectNode> searchQuery(Query query, Highlight highlight, Integer from, Integer size) {
+        SearchResponse<ObjectNode> response;
+        try {
+            response = elasticsearchClient.search(s -> {
+                s.index("youtube-transcripts").from(from).size(size);    
+                s.query(query);
+
+                if (highlight != null) {
+                    s.highlight(highlight);
+                }
+
+                s.source(src -> src.filter(f -> f.includes(
+                    "url","channel", "title", "publication_date", "timestamp", "text_chunk"
+                )));
+
+                return s;
+            }, ObjectNode.class);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        return response;
+    }
+
 
     /**
     @param text The input query text for which to get a suggestion.
@@ -128,7 +193,7 @@ public class EsClient {
             String suggested = getSuggestionChunk(chunk);
 
             // Determine the clean version for overlap extraction
-            String cleanSuggested = suggested != null ? cleanHighlights(suggested) : chunk;
+            String cleanSuggested = suggested != null ? EsClientUtils.cleanHighlights(suggested) : chunk;
             String[] cleanSuggestedWords = cleanSuggested.trim().split("\\s+");
 
             // The overlap word for the next chunk = last clean word of this suggestion
@@ -157,20 +222,13 @@ public class EsClient {
         return result.toString().trim();
     }
 
-
-    /** Removes <em> and </em> tags from a highlighted suggestion string. */
-    private String cleanHighlights(String text) {
-        if (text == null) return null;
-        return text.replaceAll("</?em>", "");
-    }
-
     private String getSuggestionChunk(String text) {
         try {
             Map<String, FieldSuggester> suggesters = Map.of(
                 "did-you-mean", FieldSuggester.of(fs -> fs
                     .phrase(PhraseSuggester.of(ps -> ps
                         .field("text_chunk.suggest")
-                        .maxErrors(0.5)
+                        .maxErrors(0.99)
                         .confidence(1.0)
                         .size(1)
                         .highlight(h -> h.preTag("<em>").postTag("</em>"))
@@ -179,7 +237,7 @@ public class EsClient {
                             .suggestMode(SuggestMode.Always)
                             .maxEdits(2)
                             .prefixLength(0)
-                            .minWordLength(3)
+                            .minWordLength(3) 
                         ))
                     ))
                 )
@@ -216,156 +274,5 @@ public class EsClient {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-    }
-
-    public List<Hit<ObjectNode>> hibridSearch(String query, float[] embedding,  Integer page) {
-        SearchResponse<ObjectNode> knnResponse = simpleKnnSearch(embedding, ((page != null ? page : 1) - 1) * 10, 10);
-        SearchResponse<ObjectNode> bm25Response = simpleBM25Search(query, ((page != null ? page : 1) - 1) * 10, 10);
-        List<Hit<ObjectNode>> hybridHits = rerankHybridSearch(bm25Response, knnResponse, page != null ? page : 1, 10);
-        if (hybridHits != null && !hybridHits.isEmpty()) {
-            return hybridHits;
-        }
-        return List.of();
-        
-    }
-
-
-    public SearchResponse<ObjectNode> searchQuery(Query query, Integer from, Integer size) {
-        int pageSize = size != null ? size : 10;
-        int fromValue = from != null ? from : 0;
-
-        SearchResponse<ObjectNode> response;
-        try {
-            response = elasticsearchClient.search(s -> s
-                .index("youtube-transcripts").from(fromValue).size(pageSize)    
-                .query(query)
-                .source(src -> src.filter(f -> f.includes("url", "title", "timestamp_start", "text_chunk"))),
-                ObjectNode.class);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        return response;
-    }
-
-
-    public List<Hit<ObjectNode>> search(String query, Integer page) {
-        int pageSize = 10;
-        int from = ((page != null ? page : 1) - 1) * pageSize;
-        Query matchQuery = MatchQuery.of(q -> q.field("text_chunk").query(query))._toQuery();
-
-        SearchResponse<ObjectNode> response = searchQuery(matchQuery, from, pageSize);
-        return response.hits().hits();
-    }
-
-    
-
-            
-
-
-    
-    // Simple bm25 search method for testing purposes
-    public SearchResponse<ObjectNode> simpleBM25Search(String query, Integer from, Integer size) {
-        Query matchQuery = MatchQuery.of(q -> q.field("text_chunk").query(query))._toQuery();
-
-        return searchQuery(matchQuery, from, size);
-    }
-
-    // Simple knn search method for testing purposes
-    public SearchResponse<ObjectNode> simpleKnnSearch(float[] embedding, Integer from, Integer size) {
-        
-
-        List<Float> embeddingList = new java.util.ArrayList<>(embedding.length);
-        for (float f : embedding) {embeddingList.add(f);}
-
-        Query knnQuery = Query.of(q -> q
-            .knn(k -> k
-                .field("embedding")
-                .queryVector(embeddingList)
-                .k(size+from)
-            )
-        );
-
-        return searchQuery(knnQuery, from, size);
-    }
-
-    // Reranking method using Normalized scores
-    public List<Hit<ObjectNode>> rerankHybridSearch(SearchResponse<ObjectNode> bm25Response,
-                                       SearchResponse<ObjectNode> knnResponse,
-                                      int page,
-                                      int sizePage) {
-        if (bm25Response == null || knnResponse == null) {
-            throw new IllegalArgumentException("Both BM25 and KNN responses must be provided for reranking.");
-        }
-        if (page < 1 || sizePage < 1) {
-            throw new IllegalArgumentException("Page and sizePage must be greater than 0.");
-        }
-
-
-        List<Hit<ObjectNode>> bm25Hits = bm25Response.hits().hits();
-        List<Hit<ObjectNode>> knnHits = knnResponse.hits().hits();
-        
-        if (bm25Hits.isEmpty()){
-            return knnHits.stream()
-                    .skip((long) (page - 1) * sizePage)
-                    .limit(sizePage)
-                    .collect(Collectors.toList());
-        }
-        if (knnHits.isEmpty()){
-            return bm25Hits.stream()
-                    .skip((long) (page - 1) * sizePage)
-                    .limit(sizePage)
-                    .collect(Collectors.toList());
-        }
-
-        Map<String, Hit<ObjectNode>> bm25ById = bm25Hits.stream()
-                .collect(Collectors.toMap(Hit::id, Function.identity(), (a, b) -> a));
-
-        Map<String, Hit<ObjectNode>> knnById = knnHits.stream()
-                .collect(Collectors.toMap(Hit::id, Function.identity(), (a, b) -> a));
-
-        Map<String, Double> bm25Scores = normalize(bm25ById);
-        Map<String, Double> knnScores = normalize(knnById);
-
-        List<Hit<ObjectNode>> rerankResults = Stream.concat(bm25ById.keySet().stream(), knnById.keySet().stream())
-                .distinct()
-                .map(id -> new AbstractMap.SimpleEntry<>(
-                        id,
-                        bm25Scores.getOrDefault(id, 0.0) + knnScores.getOrDefault(id, 0.0)
-                ))
-                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-                .skip((long) (page - 1) * sizePage)
-                .limit(sizePage)
-                .map(entry -> bm25ById.getOrDefault(entry.getKey(), knnById.get(entry.getKey())))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-
-        return rerankResults;
-    }
-
-    private Map<String, Double> normalize(Map<String, Hit<ObjectNode>> hitsById) {
-        Map<String, Double> scores = hitsById.entrySet().stream()
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        e -> e.getValue().score(),
-                        (a, b) -> a
-                ));
-
-        double mean = scores.values().stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
-        double std = Math.sqrt(scores.values().stream()
-                .mapToDouble(s -> {
-                    double d = s - mean;
-                    return d * d;
-                })
-                .average()
-                .orElse(0.0));
-
-        if (std == 0.0) {
-            scores.replaceAll((k, v) -> 0.0);
-            return scores;
-        }
-
-        scores.replaceAll((k, v) -> (v - mean) / std);
-        return scores;
     }
 }

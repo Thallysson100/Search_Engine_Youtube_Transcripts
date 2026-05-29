@@ -20,8 +20,8 @@ public class SearchController implements SearchApi {
     }
 
     @Override
-    public CompletableFuture<ResponseEntity<Search200Response>> search(String query, Integer page) {
-        var result = searchService.submitQuery(query, page);
+    public CompletableFuture<ResponseEntity<Search200Response>> search(String query, Integer page, Boolean suggest) {
+        var result = searchService.submitQuery(query, page, suggest);
         return CompletableFuture.supplyAsync(() -> ResponseEntity.ok(result));
     }
 }

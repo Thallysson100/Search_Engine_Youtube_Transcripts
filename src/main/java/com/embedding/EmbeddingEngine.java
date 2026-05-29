@@ -16,6 +16,7 @@ import ai.djl.translate.TranslatorContext;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.springframework.stereotype.Component;
 
@@ -54,9 +55,12 @@ public class EmbeddingEngine implements AutoCloseable {
         this.predictor = model.newPredictor();
     }
 
-    public float[] getEmbedding(String text) {
+    public List<Float> getEmbedding(String text) {
         try {
-            return predictor.predict(text);
+            float[] embedding = predictor.predict(text);
+            List<Float> embeddingList = new java.util.ArrayList<>(embedding.length);
+            for (float value : embedding) {embeddingList.add(value);}
+            return embeddingList;
         } catch (TranslateException e) {
             throw new RuntimeException("Error during embedding generation", e);
         }

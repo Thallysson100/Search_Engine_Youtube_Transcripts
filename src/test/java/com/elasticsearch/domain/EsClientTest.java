@@ -24,8 +24,8 @@ public class EsClientTest {
     @Test
     @DisplayName("Should test hybrid search reranking and pagination logic")
     void testRerankingAndPagination() {
-        float[] embedding = null;
-        String query = "What is the temperature of boilng point of water?";
+        List<Float> embedding = null;
+        String query = "What is the temperature of boiling point of water?";
         try (EmbeddingEngine embeddingEngine = new EmbeddingEngine()) {
             embedding = embeddingEngine.getEmbedding(query);
         
@@ -33,40 +33,25 @@ public class EsClientTest {
             log.error("Unexpected error during performance test", e);
             fail(e.getMessage());
         }
-        log.info("Embedding vector size: {}", embedding != null ? embedding.length : "null");
+        log.info("Embedding vector size: {}", embedding != null ? embedding.size() : "null");
         log.info("-------------------------------");
 
-        int size = 50;
-        int sizePage = 10;
+        EsClient.FilterArgs filterArgs = new EsClient.FilterArgs(
+            null, 
+            null, 
+            "boiling point of water",
+            null,
+            null, 
+            null,
+            null);
 
-        long start = System.nanoTime();
-        SearchResponse<ObjectNode> bm25Response = esClient.simpleBM25Search(query, 0, size);
-        long bm25DurationMs = (System.nanoTime() - start) / 1_000_000;
-        List<Hit<ObjectNode>> bm25Hits = bm25Response.hits().hits();
-        log.info("BM25 Response max score: {}", bm25Response.hits().maxScore());
-        log.info("BM25 Response total hits: {}", bm25Hits.size());
-        log.info("BM25 first hit: {}", bm25Hits.get(0));
-        log.info("BM25 search time: {} ms", bm25DurationMs);
-        log.info("------------------------------");
+        List<Hit<ObjectNode>> hitsPage1 = esClient.hibridSearch(query, embedding, 1, filterArgs);
+        List<Hit<ObjectNode>> hitsPage2 = esClient.hibridSearch(query, embedding, 2, filterArgs);
+        log.info("First result page 1: {}", hitsPage1 != null ? (hitsPage1.isEmpty() ? "empty" : hitsPage1.get(0)) : "null");
+        log.info("First result page 2: {}", hitsPage2 != null ? (hitsPage2.isEmpty() ? "empty" : hitsPage2.get(0)) : "null");
+        log.info("-------------------------------");
 
-        start = System.nanoTime();
-        SearchResponse<ObjectNode> knnResponse = esClient.simpleKnnSearch(embedding, 0, size);
-        long knnDurationMs = (System.nanoTime() - start) / 1_000_000;
-        List<Hit<ObjectNode>> knnHits = knnResponse.hits().hits();
-        log.info("KNN Response max score: {}", knnResponse.hits().maxScore());
-        log.info("KNN Response total hits: {}", knnHits.size());
-        log.info("KNN first hit: {}", knnHits.get(0));
-        log.info("KNN search time: {} ms", knnDurationMs);
-        log.info("------------------------------");
-
-        log.info("Total search time (BM25 + KNN): {} ms", bm25DurationMs + knnDurationMs);
-
-        List<Hit<ObjectNode>> rrfPage = esClient.rerankHybridSearch(bm25Response, knnResponse, 1, sizePage);
-        log.info("RRF Page (size={}):", rrfPage.size());
-        log.info("first result: {}", rrfPage.get(0));
-        log.info("------------------------------");
-
-            
+        
         }  
 
         @Test

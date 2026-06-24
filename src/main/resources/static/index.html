@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Busca Inteligente de Transcrições YouTube</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="hero-panel">
+      <div class="hero-headline">
+        <span>Busca</span>
+        <h1>Transcrições do YouTube com inteligência semântica</h1>
+        <p>Explore vídeos, filtros avançados e sugestões automáticas usando a API Spring Boot + Elasticsearch.</p>
+      </div>
+
+      <form id="searchForm" class="search-card">
+        <div class="search-control">
+          <label for="queryInput">Pergunta ou termos</label>
+          <div class="input-group">
+            <input id="queryInput" type="text" placeholder="Ex: machine learning channel:\"3Blue1Brown\" time:>=00:10:00" autocomplete="off">
+            <button type="submit" class="primary-button">Buscar</button>
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div class="filter-item">
+            <label for="channelInput">Canal</label>
+            <input id="channelInput" type="text" placeholder="Ex: Khan Academy">
+          </div>
+          <div class="filter-item">
+            <label for="titleInput">Título</label>
+            <input id="titleInput" type="text" placeholder="Ex: Introdução à física">
+          </div>
+          <div class="filter-item">
+            <label for="dateFromInput">Data de publicação ≥</label>
+            <input id="dateFromInput" type="date">
+          </div>
+          <div class="filter-item">
+            <label for="dateToInput">Data de publicação ≤</label>
+            <input id="dateToInput" type="date">
+          </div>
+          <div class="filter-item">
+            <label for="timeFromInput">Tempo ≥</label>
+            <input id="timeFromInput" type="text" placeholder="00:03:00">
+          </div>
+          <div class="filter-item">
+            <label for="timeToInput">Tempo ≤</label>
+            <input id="timeToInput" type="text" placeholder="00:12:00">
+          </div>
+        </div>
+
+        <div class="options-row">
+          <label class="checkbox-label">
+            <input id="suggestToggle" type="checkbox">
+            <span>Ativar sugestões inteligentes</span>
+          </label>
+          <span class="hint">Use consultas exatas com aspas e filtros de canal/título para resultados mais precisos.</span>
+        </div>
+      </form>
+    </div>
+
+    <section class="results-panel">
+      <div class="results-header">
+        <div>
+          <p id="resultsStatus" class="status-text">Digite uma consulta para buscar nas transcrições.</p>
+          <p id="queryPreview" class="query-preview"></p>
+        </div>
+        <div class="examples-card">
+          <strong>Exemplos rápidos</strong>
+          <p>machine learning "deep learning" channel:"3Blue1Brown"</p>
+          <p>tempo:>=00:05:00 date:>=2022-01-01</p>
+        </div>
+      </div>
+
+      <div id="suggestionBanner" class="suggestion-banner hidden"></div>
+      <div id="resultsContainer" class="results-container"></div>
+      <div id="pagination" class="pagination hidden"></div>
+    </section>
+  </div>
+
+  <footer class="footer-bar">
+    <span>Frontend moderno para Search Engine YouTube Transcripts</span>
+    <span>API: <code>/v1/search</code></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

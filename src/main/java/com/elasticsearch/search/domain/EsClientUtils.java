@@ -5,7 +5,6 @@ import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
 import co.elastic.clients.elasticsearch.core.search.Highlight;
 
-
 import java.util.AbstractMap;
 import java.util.List;
 import java.util.Map;
@@ -15,10 +14,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.ArrayList;
 
+
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 public class EsClientUtils {
-
 
     private static List<Query> buildStructuredClauses(
         EsClient.FilterArgs args,
@@ -33,7 +32,7 @@ public class EsClientUtils {
 
         String title = args.title();
         String channel = args.channel();
-        String matchPhrase = args.matchPhrase();
+        List<String> matchPhrases = args.matchPhrases();
 
         // TITLE -> keyword
         if (title != null && !title.isBlank()) {
@@ -53,15 +52,18 @@ public class EsClientUtils {
             )));
         }
 
-        // TEXT CHUNK -> match_phrase with slop
-        if (!ignoreTextChunk && matchPhrase != null && !matchPhrase.isBlank()) {
-
-            clauses.add(Query.of(q -> q.matchPhrase(m -> m
-                    .field("text_chunk")
-                    .query(matchPhrase)
-                    .slop(2)
-            )));
+        // TEXT CHUNK -> match_phrase with slop for every phrase in the array
+        if (!ignoreTextChunk && matchPhrases != null) {
+            matchPhrases.stream()
+                    .filter(phrase -> phrase != null && !phrase.isEmpty())
+                    .forEach(phrase -> clauses.add(Query.of(q -> q.matchPhrase(m -> m
+                            .field("text_chunk")
+                            .query(phrase)
+                            .slop(2)
+                    ))));
         }
+
+        
 
         // TIMESTAMP RANGE
         if (args.timestampSecondsGte() != null
@@ -109,7 +111,7 @@ public class EsClientUtils {
     }
 
     /**
-     * Query BM25 principal
+     * Query BM25
      */
     public static Query buildBM25Query(
             String correctedQuery,
@@ -127,10 +129,10 @@ public class EsClientUtils {
             b.should(sh -> sh.multiMatch(mm -> mm
                     .query(correctedQuery)
                     .fields(
-                            "title^2",
+                            "title",
                             "text_chunk"
                     )
-            ));
+            )); 
 
             return b;
 
@@ -162,32 +164,50 @@ public class EsClientUtils {
         ));
     }
 
+public static Highlight buildHighlight(List<String> textChunk) {
+    if (textChunk == null) {
+        return null;
+    }
 
-    public static Highlight buildHighlight(String textChunk) {
-        if (textChunk == null || textChunk.isBlank()) {
-            return null;
-        }
-        return Highlight.of(h -> h
-                .preTags("<em>")
-                .postTags("</em>")
-                .fields("text_chunk", hf -> hf
-                    .fragmentSize(150)
-                    .numberOfFragments(3)
-                    .highlightQuery(hq -> hq.matchPhrase(m -> m
-                        .field("text_chunk")
-                        .query(textChunk)
-                        .slop(2)
-                    )))
-                .fields("title", hf -> hf
-                    .fragmentSize(150)
-                    .numberOfFragments(3)
-                    .highlightQuery(hq -> hq.match(mp -> mp
-                            .field("title")
-                            .query(textChunk)                                
-                    ))
-                ));
-            
-        }
+    // 1. Transforms the list of strings into a list of 'match_phrase' queries for the text_chunk field
+    List<Query> textChunkQueries = textChunk.stream()
+            .filter(frase -> frase != null && !frase.trim().isEmpty())
+            .map(frase -> Query.of(q -> q.matchPhrase(m -> m
+                    .field("text_chunk")
+                    .query(frase)
+                    .slop(2)
+            )))
+            .collect(Collectors.toList());
+
+    // 2. Transforms the list of strings into a list of 'match' queries for the title field
+    List<Query> titleQueries = textChunk.stream()
+            .filter(frase -> frase != null && !frase.trim().isEmpty())
+            .map(frase -> Query.of(q -> q.match(m -> m
+                    .field("title")
+                    .query(frase)
+            )))
+            .collect(Collectors.toList());
+
+    // 3. If both lists are empty, return null
+    if (textChunkQueries.isEmpty()) {
+        return null;
+    }
+
+    // 3. Monta o Highlight final agrupando as subqueries em um bloco bool.should
+    return Highlight.of(h -> h
+            .preTags("<em>")
+            .postTags("</em>")
+            .fields("text_chunk", hf -> hf
+                .fragmentSize(400)
+                .numberOfFragments(3)
+                .highlightQuery(hq -> hq.bool(b -> b.should(textChunkQueries)))
+            )
+            .fields("title", hf -> hf
+                .fragmentSize(150)
+                .numberOfFragments(3)
+                .highlightQuery(hq -> hq.bool(b -> b.should(titleQueries)))
+            ));
+}
 
 
 
@@ -201,28 +221,18 @@ public class EsClientUtils {
     // Reranking method using Normalized scores
     public static List<Hit<ObjectNode>> rerankHybridSearch(SearchResponse<ObjectNode> bm25Response,
                                        SearchResponse<ObjectNode> knnResponse,
-                                      int page,
-                                      int sizePage) {
+                                       int sizePage) {
 
 
         List<Hit<ObjectNode>> bm25Hits = (bm25Response != null) ? bm25Response.hits().hits() : List.of();
         List<Hit<ObjectNode>> knnHits = (knnResponse != null) ? knnResponse.hits().hits() : List.of();
 
-        if (bm25Hits.isEmpty() && knnHits.isEmpty()) {
-            return List.of();
-        }
 
         if (bm25Hits.isEmpty()){
-            return knnHits.stream()
-                    .skip((long) (page - 1) * sizePage)
-                    .limit(sizePage)
-                    .collect(Collectors.toList());
+            return knnHits;
         }
         if (knnHits.isEmpty()){
-            return bm25Hits.stream()
-                    .skip((long) (page - 1) * sizePage)
-                    .limit(sizePage)
-                    .collect(Collectors.toList());
+            return bm25Hits;
         }
 
         Map<String, Hit<ObjectNode>> bm25ById = bm25Hits.stream()
@@ -241,7 +251,6 @@ public class EsClientUtils {
                         bm25Scores.getOrDefault(id, 0.0) + knnScores.getOrDefault(id, 0.0)
                 ))
                 .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-                .skip((long) (page - 1) * sizePage)
                 .limit(sizePage)
                 .map(entry -> bm25ById.getOrDefault(entry.getKey(), knnById.get(entry.getKey())))
                 .filter(Objects::nonNull)

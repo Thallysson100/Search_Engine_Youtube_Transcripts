@@ -62,7 +62,7 @@ public class SearchService {
         }
 
         String originalQuery = query;
-        log.info("Received search query: '{}'", originalQuery);
+        log.info("Received query: '{}'. Suggest: '{}'. Page: '{}'", originalQuery, suggest, page);
 
         // gets only the first match
         String channel = firstMatch(originalQuery, CHANNEL_PATTERN);
@@ -85,8 +85,6 @@ public class SearchService {
                 .replaceAll("</?(som|math|em)\\d*>", "")
                 .replaceAll("[^\\p{L}\\p{N}\\s\"]+", " ")
                 .replaceAll("\\s+", " ");
-
-        log.info("Query without filters: '{}'", queryWithoutFilters);
 
         String normalizedQuery = queryWithoutFilters.replaceAll("\"", " ").replaceAll("\\s+", " ").trim();
             
@@ -115,17 +113,15 @@ public class SearchService {
         FilterArgs filterArgs = new FilterArgs(
                 emptyToNull(channel),
                 emptyToNull(title),
-                emptyToNull(String.join(" ", quoted).trim()),
+                quoted.isEmpty() ? null : quoted,
                 timeGte,
                 timeLte,
                 dateGte,
                 dateLte
         );
-        log.info("Extracted filter args: {}", filterArgs);
-        log.info("Final normalized query for search: '{}'", normalizedQuery);
 
         List<Float> embedding = null;
-        if (filterArgs.matchPhrase() == null || filterArgs.matchPhrase().isBlank()) {
+        if (filterArgs.matchPhrases() == null) {
             embedding = embeddingEngine.getEmbedding(normalizedQuery);
         }
 
@@ -226,9 +222,7 @@ public class SearchService {
     }
 
     private static String emptyToNull(String value) {
-        return value == null || value.isBlank()
-                ? null
-                : value.trim();
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private static String removeHighlightTags(String suggestion) {

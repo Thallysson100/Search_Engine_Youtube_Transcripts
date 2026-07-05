@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Search — YouTube Transcripts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">YouTube Transcript Search</div>
+    <div class="subtitle">Hibrid Search</div>
+  </header>
+
+  <main class="container">
+    <section class="search-panel">
+      <div class="search-row">
+        <input id="query" class="query" placeholder='Type your search. Use quotes for exact match' autofocus />
+        <button id="searchBtn" class="btn">Buscar</button>
+      </div>
+
+      <div class="controls">
+        <label> Page: <input id="page" type="number" min="1" value="1" class="small" /></label>
+      </div>
+
+      <details class="filters">
+        <summary>Filters</summary>
+        <div class="filters-grid">
+          <label>Channel<input id="channel" placeholder="Khan Academy" /></label>
+          <label>Title<input id="title" placeholder="Introduction to ..." /></label>
+          <label>Data início<input id="dateFrom" type="date" /></label>
+          <label>Data fim<input id="dateTo" type="date" /></label>
+          <label>Tempo início<input id="timeFrom" type="time" step="1" /></label>
+          <label>Tempo fim<input id="timeTo" type="time" step="1" /></label>
+        </div>
+      </details>
+
+      <div id="suggestion"></div>
+    </section>
+
+    <section id="results" class="results"></section>
+
+    <nav class="pagination" id="pagination"></nav>
+
+    <section class="raw">
+      <button id="toggleJson" class="link">Mostrar/ocultar JSON bruto</button>
+      <pre id="rawJson" class="rawjson" hidden></pre>
+    </section>
+  </main>
+
+  <div id="loader" class="loader" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

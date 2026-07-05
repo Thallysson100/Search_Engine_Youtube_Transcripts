@@ -3,6 +3,7 @@ package com.elasticsearch.domain;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.List;
+import java.util.ArrayList;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,6 @@ import org.slf4j.LoggerFactory;
 
 import com.elasticsearch.search.domain.EsClient;
 import co.elastic.clients.elasticsearch.core.search.Hit;
-import co.elastic.clients.elasticsearch.core.SearchResponse;
 import com.embedding.EmbeddingEngine;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
@@ -39,7 +39,7 @@ public class EsClientTest {
         EsClient.FilterArgs filterArgs = new EsClient.FilterArgs(
             null, 
             null, 
-            "boiling point of water",
+            new ArrayList<>(List.of("temperature", "boiling", "water")),
             null,
             null, 
             null,

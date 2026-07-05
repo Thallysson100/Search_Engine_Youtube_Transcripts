@@ -43,7 +43,7 @@ public class EsClient {
     public record FilterArgs(
         String channel,
         String title,
-        String matchPhrase,
+        List<String> matchPhrases,
         Double timestampSecondsGte,
         Double timestampSecondsLte,
         LocalDate publicationDateGte,
@@ -111,9 +111,9 @@ public class EsClient {
         
         SearchResponse<ObjectNode> bm25Response = null;
         SearchResponse<ObjectNode> knnResponse = null;
-        Highlight h = EsClientUtils.buildHighlight(filterArgs != null ? filterArgs.matchPhrase() : null);
+        Highlight h = EsClientUtils.buildHighlight(filterArgs != null ? filterArgs.matchPhrases() : null);
 
-        //No filter in text_chunk -> no highlights -> can peform knn search
+        //No filter in text_chunk -> embbeding -> can peform knn search
         if (embedding != null) {
             Query knnQuery = EsClientUtils.buildKnnQuery(embedding, Math.max(50, from + size), 100, filterArgs);
             knnResponse = searchQuery(knnQuery, null, from, size);
@@ -125,7 +125,7 @@ public class EsClient {
 
         
         
-        List<Hit<ObjectNode>> hybridHits = EsClientUtils.rerankHybridSearch(bm25Response, knnResponse, page != null ? page : 1, 10);
+        List<Hit<ObjectNode>> hybridHits = EsClientUtils.rerankHybridSearch(bm25Response, knnResponse, 10);
         if (hybridHits != null && !hybridHits.isEmpty()) {
              return hybridHits;
          }
@@ -228,15 +228,15 @@ public class EsClient {
                 "did-you-mean", FieldSuggester.of(fs -> fs
                     .phrase(PhraseSuggester.of(ps -> ps
                         .field("text_chunk.suggest")
-                        .maxErrors(0.99)
+                        .maxErrors(0.5)
                         .confidence(1.0)
                         .size(1)
                         .highlight(h -> h.preTag("<em>").postTag("</em>"))
                         .directGenerator(DirectGenerator.of(dg -> dg
                             .field("text_chunk.suggest")
-                            .suggestMode(SuggestMode.Always)
+                            .suggestMode(SuggestMode.Missing)
                             .maxEdits(2)
-                            .prefixLength(0)
+                            .prefixLength(1)
                             .minWordLength(3) 
                         ))
                     ))

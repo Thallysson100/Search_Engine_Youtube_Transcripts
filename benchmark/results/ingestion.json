@@ -1,0 +1,13 @@
+{
+  "batches": 36,
+  "documents_sent": 17778,
+  "documents_indexed": 17778,
+  "bulk_errors": 0,
+  "payload_mb": 97.0787706375122,
+  "bulk_seconds": 20.521431323000115,
+  "seconds_until_searchable": 20.881081997000138,
+  "docs_per_second": 866.3138413778518,
+  "mb_per_second": 4.7306042697279,
+  "mean_batch_seconds": 0.5686397669444432,
+  "index_primary_size_mb": 146.3158836364746
+}

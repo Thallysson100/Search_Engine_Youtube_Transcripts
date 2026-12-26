@@ -16,6 +16,7 @@ import ai.djl.translate.TranslatorContext;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -88,18 +89,19 @@ public class EmbeddingEngine implements AutoCloseable {
             long[] inputIds = encoding.getIds();
             long[] attentionMask = encoding.getAttentionMask();
 
+            // Dynamic sequence length: only the real tokens are sent to the model (capped at
+            // MAX_SEQ_LENGTH). Padding to a fixed length would not change the embedding, since
+            // padded positions are masked out of attention and pooling, but it makes every layer
+            // process hundreds of empty positions (~9x slower for a typical ~15-token query).
             int length = Math.min(inputIds.length, MAX_SEQ_LENGTH);
 
-            long[] paddedInputIds = new long[MAX_SEQ_LENGTH];
-            long[] paddedAttentionMask = new long[MAX_SEQ_LENGTH];
+            long[] ids = Arrays.copyOf(inputIds, length);
+            long[] mask = Arrays.copyOf(attentionMask, length);
 
-            System.arraycopy(inputIds, 0, paddedInputIds, 0, length);
-            System.arraycopy(attentionMask, 0, paddedAttentionMask, 0, length);
+            attentionMaskHolder.set(mask);
 
-            attentionMaskHolder.set(paddedAttentionMask);
-
-            NDArray inputIdsArray = ctx.getNDManager().create(paddedInputIds).reshape(1, MAX_SEQ_LENGTH);
-            NDArray attentionMaskArray = ctx.getNDManager().create(paddedAttentionMask).reshape(1, MAX_SEQ_LENGTH);
+            NDArray inputIdsArray = ctx.getNDManager().create(ids).reshape(1, length);
+            NDArray attentionMaskArray = ctx.getNDManager().create(mask).reshape(1, length);
 
             inputIdsArray.setName("input_ids");
             attentionMaskArray.setName("attention_mask");
@@ -133,7 +135,7 @@ public class EmbeddingEngine implements AutoCloseable {
 
             NDArray mask = ctx.getNDManager()
                     .create(attentionMask)
-                    .reshape(1, MAX_SEQ_LENGTH, 1)
+                    .reshape(1, attentionMask.length, 1)
                     .toType(tokenEmbeddings.getDataType(), false);
 
             NDArray maskedEmbeddings = tokenEmbeddings.mul(mask);

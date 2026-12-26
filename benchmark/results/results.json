@@ -1,0 +1,324 @@
+{
+  "environment": {
+    "cpu": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz",
+    "cores": 8,
+    "ram_gb": 7.6,
+    "os": "Linux-6.8.0-90-generic-x86_64-with-glibc2.39",
+    "es_cluster": "2 nodes, Docker, 1 GB mem limit each, 4 shards + 1 replica",
+    "date": "2026-12-26"
+  },
+  "dataset": {
+    "chunks": 17778,
+    "videos": 427,
+    "channels": 6,
+    "transcript_hours_approx": 68.30583333333334,
+    "words": 1029383,
+    "publication_range": [
+      "2008-02-08",
+      "2019-04-19"
+    ],
+    "embedding_dims": 384,
+    "index_primary_size_mb": 106.08440399169922,
+    "index_total_size_mb_with_replicas": 212.17120742797852
+  },
+  "quality": {
+    "paraphrase": {
+      "bm25": {
+        "recall@1": 0.31,
+        "recall@5": 0.62,
+        "recall@10": 0.72,
+        "mrr@10": 0.4467261904761905,
+        "ndcg@10": 0.5129245895114711,
+        "video_recall@10": 0.93
+      },
+      "knn": {
+        "recall@1": 0.34,
+        "recall@5": 0.71,
+        "recall@10": 0.8,
+        "mrr@10": 0.49440873015873016,
+        "ndcg@10": 0.5684687149610385,
+        "video_recall@10": 0.94
+      },
+      "hybrid": {
+        "recall@1": 0.38,
+        "recall@5": 0.67,
+        "recall@10": 0.8,
+        "mrr@10": 0.5164246031746031,
+        "ndcg@10": 0.5847231934225184,
+        "video_recall@10": 0.96
+      }
+    },
+    "keyword": {
+      "bm25": {
+        "recall@1": 0.9,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.95,
+        "ndcg@10": 0.9630929753571458,
+        "video_recall@10": 1.0
+      },
+      "knn": {
+        "recall@1": 0.44,
+        "recall@5": 0.7,
+        "recall@10": 0.75,
+        "mrr@10": 0.5359166666666667,
+        "ndcg@10": 0.5876067703831506,
+        "video_recall@10": 0.83
+      },
+      "hybrid": {
+        "recall@1": 0.82,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.905,
+        "ndcg@10": 0.9296394630357185,
+        "video_recall@10": 1.0
+      }
+    },
+    "all": {
+      "bm25": {
+        "recall@1": 0.605,
+        "recall@5": 0.81,
+        "recall@10": 0.86,
+        "mrr@10": 0.6983630952380953,
+        "ndcg@10": 0.7380087824343085,
+        "video_recall@10": 0.9650000000000001
+      },
+      "knn": {
+        "recall@1": 0.39,
+        "recall@5": 0.705,
+        "recall@10": 0.775,
+        "mrr@10": 0.5151626984126985,
+        "ndcg@10": 0.5780377426720945,
+        "video_recall@10": 0.885
+      },
+      "hybrid": {
+        "recall@1": 0.6,
+        "recall@5": 0.835,
+        "recall@10": 0.9,
+        "mrr@10": 0.7107123015873016,
+        "ndcg@10": 0.7571813282291184,
+        "video_recall@10": 0.98
+      }
+    }
+  },
+  "typos": {
+    "keyword": {
+      "n": 100,
+      "examples": [
+        {
+          "clean": "help virus exit top bottom",
+          "typo": "help virhs exit top botom",
+          "suggestion": "help virus exit top both"
+        },
+        {
+          "clean": "boiling intermolecular isopropanol pulled giving",
+          "typo": "boilinng intermolecular isopropanol pulled gviing",
+          "suggestion": "boiling intermolecular isopropanol pulled going"
+        },
+        {
+          "clean": "note hanging vertically ceiling oscillates",
+          "typo": "note hagning vertically ceiling oscilllates",
+          "suggestion": "note hanging vertically ceiling oscillate"
+        },
+        {
+          "clean": "relaxed focused awareness daydreaming naturally",
+          "typo": "relaxed focusad awareness dayddreaming naturally",
+          "suggestion": "relaxed focus awareness daydreaming naturally"
+        },
+        {
+          "clean": "rely fossil record recently branched",
+          "typo": "rely fossil recrod reently branched",
+          "suggestion": "really fossil record reently branch"
+        },
+        {
+          "clean": "formula you've vector axis applied",
+          "typo": "flrmula you've vecotr axis applied",
+          "suggestion": "formula you ve vector axis applied"
+        },
+        {
+          "clean": "eta viscosity vessel fourth certainly",
+          "typo": "eta viscosity vessel fvurth ceertainly",
+          "suggestion": "eta viscosity vessel fourth certainly"
+        },
+        {
+          "clean": "sperm fertilize wife's egg sets",
+          "typo": "serm fertilzie wife's egg sets",
+          "suggestion": "sperm fertilizes with s egg sets"
+        }
+      ],
+      "suggestion_returned_rate": 1.0,
+      "query_fully_corrected_rate": 0.43,
+      "misspelled_words": 199,
+      "misspelled_words_fixed_rate": 0.6532663316582915,
+      "correct_words_wrongly_changed_rate": 0.08169934640522876,
+      "recall@10_clean": 1.0,
+      "recall@10_typo_no_suggest": 0.97,
+      "recall@10_typo_with_suggest": 0.99
+    },
+    "paraphrase": {
+      "n": 100,
+      "examples": [
+        {
+          "clean": "two influenza strains swapping surface proteins to make a new subtype",
+          "typo": "two influenza strains swapping surface proteinns to make a new subytpe",
+          "suggestion": "two influence string slipping surface protein to make a new subtle"
+        },
+        {
+          "clean": "why does propanol have a high boiling temperature, attraction between molecules and polarity",
+          "typo": "why does propanol have a high boiling temperature, attrjction bettween molecules and polarity",
+          "suggestion": "why does propanol have a high boiling temperature attraction between molecules and polarize"
+        },
+        {
+          "clean": "does the oscillation time formula still hold for a weight hung from the ceiling",
+          "typo": "does the oscillation time formula stisl hold for a weight hung from the ciling",
+          "suggestion": "does the oscillation time formula still hold for a weight hand from the ceiling"
+        },
+        {
+          "clean": "daydreaming as a relaxed but less attentive state of awareness",
+          "typo": "daydreamming as a relaxd but less attentive state of awareness",
+          "suggestion": "daydreaming as a related but less attention state of awareness"
+        },
+        {
+          "clean": "comparing genomes of living organisms to know when they diverged instead of using fossils",
+          "typo": "comparing genomes of living organisms to know when they diverged isntead of using fossiils",
+          "suggestion": "comparing genes of living organisms to know when they diverged instead of using fossil"
+        },
+        {
+          "clean": "which angle to use between applied force and lever arm when computing rotational force",
+          "typo": "which angle to use between appqied foce and lever arm when computing rotational force",
+          "suggestion": "which angle to use between applied force and lower arm when comparing rotational force"
+        },
+        {
+          "clean": "blood vessel resistance depends on thickness of blood, vessel length and radius to the fourth",
+          "typo": "blood vessel resistance depends on thickness of blood, vesskl length and radius to the fourlh",
+          "suggestion": "blood vessel resistance depends on thickness of blood vessel length and radius to the fourth"
+        },
+        {
+          "clean": "how many possible chromosome combinations can a single sperm carry",
+          "typo": "how many possible chromoosme cobinations can a single sperm carry",
+          "suggestion": "how many possible chromosomes combinations can a single sperm carry"
+        }
+      ],
+      "suggestion_returned_rate": 1.0,
+      "query_fully_corrected_rate": 0.34,
+      "misspelled_words": 197,
+      "misspelled_words_fixed_rate": 0.6954314720812182,
+      "correct_words_wrongly_changed_rate": 0.06573705179282868,
+      "recall@10_clean": 0.8,
+      "recall@10_typo_no_suggest": 0.7,
+      "recall@10_typo_with_suggest": 0.77
+    }
+  },
+  "latency": {
+    "api_end_to_end_suggest_false": {
+      "n": 600,
+      "mean_ms": 29.132189173343857,
+      "p50_ms": 26.230825999846274,
+      "p95_ms": 48.7409489996935,
+      "p99_ms": 98.77859999960492,
+      "max_ms": 173.11222399985127
+    },
+    "api_end_to_end_suggest_true": {
+      "n": 200,
+      "mean_ms": 30.416694984978676,
+      "p50_ms": 28.640489000281377,
+      "p95_ms": 41.19649299991579,
+      "p99_ms": 99.35201300049812,
+      "max_ms": 127.06375000016124
+    },
+    "query_embedding_onnx_python": {
+      "n": 600,
+      "mean_ms": 4.614053206657142,
+      "p50_ms": 4.357056000117154,
+      "p95_ms": 6.434590000026219,
+      "p99_ms": 10.067000000162807,
+      "max_ms": 22.348772999976063
+    },
+    "es_took_bm25": {
+      "n": 600,
+      "mean_ms": 7.886666666666667,
+      "p50_ms": 6,
+      "p95_ms": 15,
+      "p99_ms": 31,
+      "max_ms": 165
+    },
+    "es_took_knn": {
+      "n": 600,
+      "mean_ms": 4.466666666666667,
+      "p50_ms": 4,
+      "p95_ms": 7,
+      "p99_ms": 12,
+      "max_ms": 38
+    }
+  },
+  "throughput": {
+    "1": {
+      "requests": 925,
+      "errors": 0,
+      "qps": 46.22301262243556,
+      "n": 925,
+      "mean_ms": 21.631770354591985,
+      "p50_ms": 20.05924600052822,
+      "p95_ms": 28.308001000368677,
+      "p99_ms": 55.221569999957865,
+      "max_ms": 193.53956099985226
+    },
+    "4": {
+      "requests": 1671,
+      "errors": 0,
+      "qps": 83.43048551663368,
+      "n": 1671,
+      "mean_ms": 47.91703711012251,
+      "p50_ms": 43.21949199947994,
+      "p95_ms": 79.2722739997771,
+      "p99_ms": 161.49025200047618,
+      "max_ms": 315.62485199992807
+    },
+    "8": {
+      "requests": 1797,
+      "errors": 0,
+      "qps": 89.65817437689,
+      "n": 1797,
+      "mean_ms": 89.12957784751715,
+      "p50_ms": 82.86674400005722,
+      "p95_ms": 144.66839699980483,
+      "p99_ms": 286.7465360004644,
+      "max_ms": 369.6795549994931
+    },
+    "16": {
+      "requests": 1973,
+      "errors": 0,
+      "qps": 98.1427741180064,
+      "n": 1973,
+      "mean_ms": 162.56649015914317,
+      "p50_ms": 154.1247420000218,
+      "p95_ms": 245.0245250001899,
+      "p99_ms": 422.94769800082577,
+      "max_ms": 603.6320180000985
+    },
+    "32": {
+      "requests": 1987,
+      "errors": 0,
+      "qps": 98.331758689361,
+      "n": 1987,
+      "mean_ms": 322.9370650181303,
+      "p50_ms": 311.84342200049286,
+      "p95_ms": 443.000824999217,
+      "p99_ms": 592.9470300006869,
+      "max_ms": 697.1883400001389
+    }
+  },
+  "ingestion": {
+    "batches": 36,
+    "documents_sent": 17778,
+    "documents_indexed": 17778,
+    "bulk_errors": 0,
+    "payload_mb": 97.0787706375122,
+    "bulk_seconds": 20.521431323000115,
+    "seconds_until_searchable": 20.881081997000138,
+    "docs_per_second": 866.3138413778518,
+    "mb_per_second": 4.7306042697279,
+    "mean_batch_seconds": 0.5686397669444432,
+    "index_primary_size_mb": 146.3158836364746
+  }
+}

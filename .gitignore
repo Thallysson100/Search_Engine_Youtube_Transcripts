@@ -2,8 +2,6 @@
 # Visual Studio Code
 .vscode/
 
-models/all-MiniLM-L6-v2/model.onnx
-ElasticSearch/data_batches
 
 # IntelliJ IDEA
 .idea/
@@ -56,3 +54,7 @@ node_modules/
 
 # GitHub copilot instructions
 .github/
+
+# Python
+__pycache__/
+.venv/
